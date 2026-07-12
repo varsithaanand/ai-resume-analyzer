@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Resume Scanner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- === NEW DYNAMIC LOGIN / REGISTER OVERLAY SCREEN === -->
+    <div id="loginOverlay" class="login-modal-wrapper">
+        <div class="login-box">
+            <form id="authForm" onsubmit="return false;">
+                <h2 id="authTitle">A Resume Scanner Login</h2>
+                
+                <div id="authAlert" style="color: #ef4444; font-size: 0.85rem; margin: 0.5rem 0 1rem 0; text-align: center; min-height: 18px; font-weight: 500;"></div>
+                
+                <div class="input-group">
+                    <label for="loginEmail">Email Address</label>
+                    <input type="email" id="loginEmail" placeholder="name@domain.com" required>
+                </div>
+                
+                <div class="input-group" style="margin-top: 1rem;">
+                    <label for="loginPassword">Verification Password</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required>
+                </div>
+                
+                <button type="submit" id="loginSubmitBtn" class="primary-btn" style="width: 100%; margin-top: 1.5rem;">Authenticate Entry</button>
+                
+                <div style="text-align: center; margin-top: 1.5rem;">
+                    <a href="#" id="toggleAuthMode" style="color: #a855f7; font-size: 0.85rem; text-decoration: none; font-weight: 500;">Don't have an account? Create one here</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP STRUCTURE (Hidden until authenticated) -->
+    <div class="app-container" id="mainAppContent" style="display: none;">
+        <aside class="sidebar">
+            <div class="brand">
+                <h1>A Resume Scanner</h1>
+            </div>
+            
+            <!-- Profile area tracking active session profile name -->
+            <div class="user-profile" style="padding: 1rem 0; border-bottom: 1px solid #1e293b;">
+                <div class="user-info">
+                    <h4 id="profileEmail" style="color: #f8fafc; font-size: 0.9rem; font-weight: 500;">Validating User...</h4>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button type="button" id="navScan" class="nav-btn active">Scan</button>
+                <button type="button" id="navHistory" class="nav-btn">Scan History</button>
+                <button type="button" id="navCompare" class="nav-btn">Before / After Curve</button>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <!-- CORE SCAN VIEW -->
+            <div id="scanView" class="view-panel">
+                <header class="view-header">
+                    <h2>Core AI Analyzer Engine</h2>
+                </header>
+                <div class="dashboard-grid">
+                    <section class="input-panel">
+                        <div class="input-group">
+                            <label for="jobDescription">Target Job Description</label>
+                            <textarea id="jobDescription" placeholder="Paste target requirements parameters here..."></textarea>
+                        </div>
+                        <div class="input-group">
+                            <label>Upload Candidate Resume (PDF or DOCX)</label>
+                            <div class="drop-zone" id="dropZone">
+                                <span class="drop-zone__prompt">Drag & drop resume file or click to browse</span>
+                                <input type="file" id="resumeFile" accept=".pdf,.docx" class="drop-zone__input">
+                            </div>
+                        </div>
+                        <button type="button" id="scanBtn" class="primary-btn">Analyze Alignment Metrics</button>
+                    </section>
+
+                    <section class="results-panel">
+                        <div class="result-card" id="resultCard">
+                            <div class="radial-progress-wrapper">
+                                <div class="score-display">0%</div>
+                            </div>
+                            <h3>Match Alignment Score</h3>
+                            <p id="resultMessage">Supply parameters on the left and trigger analysis...</p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- DEEP ANALYSIS CONTAINER -->
+                <div id="deepAnalysisPanel" class="deep-analysis-grid" style="display: none; margin-top: 2rem;">
+                    <div class="analysis-card">
+                        <h3>Identified Skill & Keyword Gaps</h3>
+                        <div id="missingKeywordsContainer" class="keywords-flex"></div>
+                    </div>
+                    <div class="analysis-card">
+                        <h3>ATS Structural Audit Checks</h3>
+                        <ul id="auditListContainer" class="audit-list"></ul>
+                    </div>
+                    <div class="analysis-card" style="grid-column: span 2;">
+                        <h3>Contextual AI Bullet Optimization Recommendations</h3>
+                        <div id="aiSuggestionsContainer" class="suggestions-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HISTORY VIEW -->
+            <div id="historyView" class="view-panel" style="display: none;">
+                <header class="view-header">
+                    <h2>Scan History Registry</h2>
+                </header>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Scan Timestamp</th>
+                            <th>Target Role Position</th>
+                            <th>Alignment Score</th>
+                            <th>File Reference Name</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- COMPARE VIEW -->
+            <div id="compareView" class="view-panel" style="display: none;">
+                <header class="view-header">
+                    <h2>Before / After Metrics Optimization Curve</h2>
+                </header>
+                <div class="compare-container" style="display: flex; gap: 2rem; margin-top: 2rem;">
+                    <div class="metric-card" style="flex: 1; text-align: center; background: #1e293b; padding: 2rem; border-radius: 8px;">
+                        <h3>Initial Baseline Scan</h3>
+                        <div class="score-old" style="font-size: 3rem; font-weight: bold; color: #ef4444; margin-top: 1rem;">0%</div>
+                    </div>
+                    <div class="metric-card" style="flex: 1; text-align: center; background: #1e293b; padding: 2rem; border-radius: 8px;">
+                        <h3>Current Optimized Evaluation</h3>
+                        <div class="score-new" style="font-size: 3rem; font-weight: bold; color: #10b981; margin-top: 1rem;">0%</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>

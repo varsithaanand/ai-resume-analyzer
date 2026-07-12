@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+instance/
+backend/app.db
+.env
+.vscode/
