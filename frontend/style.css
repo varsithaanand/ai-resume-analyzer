@@ -254,3 +254,28 @@ textarea:focus { border-color: var(--accent-purple); }
     border-color: #a855f7;
     outline: none;
 }
+
+/* Visible logout control in the sidebar */
+.logout-btn {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    margin-top: -1.5rem;
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.08);
+    color: #fca5a5;
+    text-align: left;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.logout-btn:hover { background: rgba(239, 68, 68, 0.18); color: #fff; }
+
+@media (max-width: 800px) {
+    .app-container { flex-direction: column; }
+    .sidebar { width: 100%; gap: 1rem; padding: 1.25rem; }
+    .main-content { padding: 1.25rem; }
+    .dashboard-grid, .deep-analysis-grid { grid-template-columns: 1fr; }
+    .compare-container { flex-direction: column; }
+    .history-table { display: block; overflow-x: auto; white-space: nowrap; }
+}

@@ -1,339 +1,2053 @@
-// Global API Configuration Vector
-const API_BASE = "http://127.0.0.1:5000";
+// AI Resume Scanner frontend JavaScript
 
-document.addEventListener("DOMContentLoaded", () => {
-    initNavigation();
-    initDragAndDrop();
-    initAuthentication();
-    
-    // Check if user session email is already preserved in memory
-    const savedEmail = localStorage.getItem("userEmail");
-    if (savedEmail) {
-        bypassLogin(savedEmail);
+ 
+
+// Matches the IDs in the supplied index.html.
+
+ 
+
+// Backend API routes expected: /register, /login, /logout, /me,
+
+ 
+
+// /scan, /history, and /history/<scan_id>.
+
+ 
+
+ 
+
+ 
+
+const API_BASE = (
+
+ 
+
+  document.querySelector('meta[name="api-base-url"]')?.content ||
+
+ 
+
+  "http://127.0.0.1:5000"
+
+ 
+
+).replace(/\/$/, "");
+
+ 
+
+ 
+
+ 
+
+const TOKEN_KEY = "resumeScannerToken";
+
+ 
+
+const $ = (id) => document.getElementById(id);
+
+ 
+
+ 
+
+ 
+
+const loginOverlay = $("loginOverlay");
+
+ 
+
+const authForm = $("authForm");
+
+ 
+
+const authTitle = $("authTitle");
+
+ 
+
+const authAlert = $("authAlert");
+
+ 
+
+const loginEmail = $("loginEmail");
+
+ 
+
+const loginPassword = $("loginPassword");
+
+ 
+
+const loginSubmitBtn = $("loginSubmitBtn");
+
+ 
+
+const toggleAuthMode = $("toggleAuthMode");
+
+ 
+
+const mainAppContent = $("mainAppContent");
+
+ 
+
+ 
+
+ 
+
+let authMode = "login";
+
+ 
+
+let previousScore = null;
+
+ 
+
+let latestScore = null;
+
+ 
+
+ 
+
+ 
+
+function getToken() {
+
+ 
+
+  return sessionStorage.getItem(TOKEN_KEY);
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+function showAuthMessage(message, isError = false) {
+
+ 
+
+  if (!authAlert) return;
+
+ 
+
+  authAlert.textContent = message || "";
+
+ 
+
+  authAlert.style.color = isError ? "#ef4444" : "#10b981";
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+function setAuthMode(mode) {
+
+ 
+
+  authMode = mode;
+
+ 
+
+  authTitle.textContent =
+
+ 
+
+    mode === "login" ? "A Resume Scanner Login" : "Create Your Account";
+
+ 
+
+  loginSubmitBtn.textContent =
+
+ 
+
+    mode === "login" ? "Authenticate Entry" : "Create Account";
+
+ 
+
+  toggleAuthMode.textContent =
+
+ 
+
+    mode === "login"
+
+ 
+
+      ? "Don't have an account? Create one here"
+
+ 
+
+      : "Already have an account? Login here";
+
+ 
+
+  loginPassword.autocomplete =
+
+ 
+
+    mode === "login" ? "current-password" : "new-password";
+
+ 
+
+  showAuthMessage("");
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+function showLogin() {
+
+ 
+
+  loginOverlay.style.display = "flex";
+
+ 
+
+  mainAppContent.style.display = "none";
+
+ 
+
+  setAuthMode("login");
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+function showApp(email) {
+
+ 
+
+  loginOverlay.style.display = "none";
+
+ 
+
+  mainAppContent.style.display = "flex";
+
+ 
+
+  $("profileEmail").textContent = email || "Signed in";
+
+ 
+
+  showView("scan");
+
+ 
+
+  loadHistory();
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+async function apiRequest(path, options = {}) {
+
+ 
+
+  const headers = new Headers(options.headers || {});
+
+ 
+
+  const token = getToken();
+
+ 
+
+ 
+
+ 
+
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+ 
+
+ 
+
+ 
+
+  const response = await fetch(`${API_BASE}${path}`, {
+
+ 
+
+    ...options,
+
+ 
+
+    headers
+
+ 
+
+  });
+
+ 
+
+ 
+
+ 
+
+  const contentType = response.headers.get("content-type") || "";
+
+ 
+
+  let data = {};
+
+ 
+
+  if (contentType.includes("application/json")) {
+
+ 
+
+    data = await response.json();
+
+ 
+
+  } else {
+
+ 
+
+    const text = await response.text();
+
+ 
+
+    if (text) data = { message: text };
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  if (!response.ok) {
+
+ 
+
+    if (response.status === 401) {
+
+ 
+
+      sessionStorage.removeItem(TOKEN_KEY);
+
+ 
+
+      showLogin();
+
+ 
+
     }
+
+ 
+
+    throw new Error(
+
+ 
+
+      data.error || data.message || `Request failed (${response.status})`
+
+ 
+
+    );
+
+ 
+
+  }
+
+ 
+
+  return data;
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+// Login and registration share the same form in the supplied HTML.
+
+ 
+
+toggleAuthMode.addEventListener("click", (event) => {
+
+ 
+
+  event.preventDefault();
+
+ 
+
+  setAuthMode(authMode === "login" ? "register" : "login");
+
+ 
+
 });
 
-// === AUTHENTICATION SYSTEM FRAMEWORK ===
-function initAuthentication() {
-    const authForm = document.getElementById("authForm");
-    const toggleAuthMode = document.getElementById("toggleAuthMode");
-    const authTitle = document.getElementById("authTitle");
-    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
-    const authAlert = document.getElementById("authAlert");
-    
-    let isLoginMode = true;
+ 
 
-    toggleAuthMode.addEventListener("click", (e) => {
-        e.preventDefault();
-        isLoginMode = !isLoginMode;
-        authAlert.innerText = "";
-        
-        if (isLoginMode) {
-            authTitle.innerText = "A Resume Scanner Login";
-            loginSubmitBtn.innerText = "Authenticate Entry";
-            toggleAuthMode.innerText = "Don't have an account? Create one here";
-        } else {
-            authTitle.innerText = "Create New Account";
-            loginSubmitBtn.innerText = "Register Credentials";
-            toggleAuthMode.innerText = "Already registered? Return to Login";
-        }
-    });
+ 
 
-    loginSubmitBtn.addEventListener("click", async () => {
-        const email = document.getElementById("loginEmail").value.trim();
-        const password = document.getElementById("loginPassword").value.trim();
-        
-        if (!email || !password) {
-            authAlert.innerText = "Please complete all validation parameters.";
-            return;
-        }
+ 
 
-        const endpoint = isLoginMode ? `${API_BASE}/login` : `${API_BASE}/register`;
-        authAlert.style.color = "#a855f7";
-        authAlert.innerText = "Processing secure network handshake...";
+authForm.addEventListener("submit", async (event) => {
 
-        try {
-            const response = await fetch(endpoint, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password })
-            });
-            const data = await response.json();
+ 
 
-            if (!response.ok || data.status === "error") {
-                authAlert.style.color = "#ef4444";
-                authAlert.innerText = data.message || "Authentication checkpoint rejected.";
-                return;
-            }
+  event.preventDefault();
 
-            if (isLoginMode) {
-                // 🛠️ FIX: Safely anchor the confirmed session profile tracking email inside local storage indices
-                localStorage.setItem("userEmail", data.email);
-                bypassLogin(data.email);
-            } else {
-                authAlert.style.color = "#10b981";
-                authAlert.innerText = "Registration complete! Pivoting to login channel.";
-                setTimeout(() => toggleAuthMode.click(), 1500);
-            }
-        } catch (err) {
-            authAlert.style.color = "#ef4444";
-            authAlert.innerText = "Gateway offline. Verify local backend hosting loop.";
-        }
-    });
-}
+ 
 
-function bypassLogin(email) {
-    document.getElementById("profileEmail").innerText = email;
-    document.getElementById("loginOverlay").style.display = "none";
-    document.getElementById("mainAppContent").style.display = "flex";
-    
-    // Automatically query historical indexes isolated to this account path
-    loadScanHistory();
-}
+ 
 
-// === STABLE NAVIGATION TAB SELECTORS ===
-function initNavigation() {
-    const buttons = document.querySelectorAll(".nav-btn");
-    const panels = document.querySelectorAll(".view-panel");
+ 
 
-    buttons.forEach(btn => {
-        btn.addEventListener("click", () => {
-            buttons.forEach(b => b.classList.remove("active"));
-            panels.forEach(p => p.style.display = "none");
+  const email = loginEmail.value.trim();
 
-            btn.classList.add("active");
-            
-            if (btn.id === "navScan") {
-                document.getElementById("scanView").style.display = "block";
-            } else if (btn.id === "navHistory") {
-                document.getElementById("historyView").style.display = "block";
-                loadScanHistory();
-            } else if (btn.id === "navCompare") {
-                document.getElementById("compareView").style.display = "block";
-            }
-        });
-    });
-}
+ 
 
-// === INTERACTIVE DRAG & DROP TRACKING ===
-let uploadedFileReference = null;
+  const password = loginPassword.value;
 
-function initDragAndDrop() {
-    const dropZone = document.getElementById("dropZone");
-    const fileInput = document.getElementById("resumeFile");
-    const promptText = dropZone.querySelector(".drop-zone__prompt");
+ 
 
-    dropZone.addEventListener("click", () => fileInput.click());
+ 
 
-    fileInput.addEventListener("change", () => {
-        if (fileInput.files.length) updateDropZoneLabel(fileInput.files[0]);
-    });
+ 
 
-    ["dragover", "drop"].forEach(event => {
-        document.addEventListener(event, e => e.preventDefault());
-    });
+  if (!email || !password) {
 
-    dropZone.addEventListener("dragover", () => dropZone.classList.add("drop-zone--over"));
-    ["dragleave", "dragend"].forEach(ev => {
-        dropZone.addEventListener(ev, () => dropZone.classList.remove("drop-zone--over"));
-    });
+ 
 
-    dropZone.addEventListener("drop", (e) => {
-        dropZone.classList.remove("drop-zone--over");
-        if (e.dataTransfer.files.length) {
-            fileInput.files = e.dataTransfer.files;
-            updateDropZoneLabel(e.dataTransfer.files[0]);
-        }
-    });
+    showAuthMessage("Please enter your email and password.", true);
 
-    function updateDropZoneLabel(file) {
-        uploadedFileReference = file;
-        promptText.innerHTML = `Selected parameter reference: <strong style="color: #a855f7;">${file.name}</strong>`;
-    }
+ 
 
-    // Connect core scanning analyzer pipeline trigger
-    document.getElementById("scanBtn").addEventListener("click", runResumeDeepAnalysis);
-    
-    
-    
-}
+    return;
 
-// === CORE ENGINE RUNTIME CORE INTEGRATION ===
-async function runResumeDeepAnalysis() {
-    const jdText = document.getElementById("jobDescription").value.trim();
-    const scanBtn = document.getElementById("scanBtn");
-    
-    if (!jdText) {
-        alert("Please feed operational requirements parameters into job description interface.");
-        return;
-    }
-    if (!uploadedFileReference) {
-        alert("Please drop or browse a matching candidate asset before running optimization script.");
-        return;
-    }
+ 
 
-    const formData = new FormData();
-    formData.append("resume", uploadedFileReference);
-    formData.append("job_description", jdText);
+  }
 
-    scanBtn.disabled = true;
-    scanBtn.innerText = "Running Deep Scan Analytics...";
+ 
 
-    try {
-        // 🛠️ FIX: Attach user profile authentication identity vector header
-        const userEmail = localStorage.getItem("userEmail");
-        const response = await fetch(`${API_BASE}/scan`, {
-            method: "POST",
-            headers: { "X-User-Email": userEmail },
-            body: formData
-        });
+ 
 
-        if (!response.ok) throw new Error("Processing framework exception.");
-        const data = await response.json();
+ 
 
-        // Update radial dial metrics display
-        const score = data.match_percentage;
-        document.querySelector(".score-display").innerText = `${score}%`;
-        
-        const wrapper = document.querySelector(".radial-progress-wrapper");
-        if (score >= 70) wrapper.style.borderColor = "#10b981";
-        else if (score >= 40) wrapper.style.borderColor = "#f59e0b";
-        else wrapper.style.borderColor = "#ef4444";
+  loginSubmitBtn.disabled = true;
 
-        document.getElementById("resultMessage").innerText = "Semantic compliance indexing complete. Review metrics framework layout below.";
+ 
 
-        // --- Dynamic Before / After Progress Tracking Logic ---
-        const currentScore = data.match_percentage;
-        
-        // Try to retrieve a previously saved baseline score for this specific session
-        let baselineScore = localStorage.getItem("baselineScore");
-        
-        if (!baselineScore) {
-            // First time scanning? Set the current score as the permanent baseline initial value
-            localStorage.setItem("baselineScore", currentScore);
-            baselineScore = currentScore;
-        }
-        
-        // Render the values: Initial is your first attempt, New is your latest upload progress!
-        document.querySelector(".score-old").innerText = `${parseFloat(baselineScore)}%`;
-        document.querySelector(".score-new").innerText = `${currentScore}%`;
+  showAuthMessage(authMode === "login" ? "Signing in..." : "Creating account...");
 
-        // Expand deep component blocks
-        renderDeepAnalysisPanels(data);
-        
-        
-        
-    } catch (err) {
-        alert("Pipeline error: " + err.message);
-    } finally {
-        scanBtn.disabled = false;
-        scanBtn.innerText = "Analyze Alignment Metrics";
-    }
-}
+ 
 
-function renderDeepAnalysisPanels(data) {
-    document.getElementById("deepAnalysisPanel").style.display = "grid";
+ 
 
-    // 1. Keyword Tags
-    const tagsContainer = document.getElementById("missingKeywordsContainer");
-    tagsContainer.innerHTML = "";
-    if (data.missing_keywords.length === 0) {
-        tagsContainer.innerHTML = "<p class='suggestion-placeholder'>No vocabulary gaps tracked.</p>";
+ 
+
+  try {
+
+ 
+
+    if (authMode === "register") {
+
+ 
+
+      const result = await apiRequest("/register", {
+
+ 
+
+        method: "POST",
+
+ 
+
+        headers: { "Content-Type": "application/json" },
+
+ 
+
+        body: JSON.stringify({ email, password })
+
+ 
+
+      });
+
+ 
+
+ 
+
+ 
+
+      setAuthMode("login");
+
+ 
+
+      loginPassword.value = "";
+
+ 
+
+      showAuthMessage(
+
+ 
+
+        result.message || "Account created. Please log in."
+
+ 
+
+      );
+
+ 
+
     } else {
-        data.missing_keywords.forEach(kw => {
-            const span = document.createElement("span");
-            span.className = "keyword-tag";
-            span.innerText = kw;
-            tagsContainer.appendChild(span);
-        });
+
+ 
+
+      const result = await apiRequest("/login", {
+
+ 
+
+        method: "POST",
+
+ 
+
+        headers: { "Content-Type": "application/json" },
+
+ 
+
+        body: JSON.stringify({ email, password })
+
+ 
+
+      });
+
+ 
+
+ 
+
+ 
+
+      if (!result.token) {
+
+ 
+
+        throw new Error("Login response did not contain an authentication token.");
+
+ 
+
+      }
+
+ 
+
+ 
+
+ 
+
+      sessionStorage.setItem(TOKEN_KEY, result.token);
+
+ 
+
+      showAuthMessage("");
+
+ 
+
+      showApp(result.email || email);
+
+ 
+
     }
 
-    // 2. Structural Audit Checks
-    const auditContainer = document.getElementById("auditListContainer");
-    auditContainer.innerHTML = "";
-    const audits = [
-        { label: "Structural Volume Check", val: data.structural_audit.word_count_status, pass: data.structural_audit.word_count_status.includes("Optimal") },
-        { label: "Employment Framework Vector", val: data.structural_audit.has_experience, pass: data.structural_audit.has_experience === "Yes" },
-        { label: "Educational Qualifications Directory", val: data.structural_audit.has_education, pass: data.structural_audit.has_education === "Yes" },
-        { label: "Technology Catalog Inventory Matrix", val: data.structural_audit.has_skills, pass: data.structural_audit.has_skills === "Yes" }
-    ];
+ 
 
-    audits.forEach(item => {
-        const li = document.createElement("li");
-        li.className = "audit-item";
-        li.innerHTML = `<span>${item.label}</span><span class="${item.pass ? 'status-pass' : 'status-fail'}">${item.val}</span>`;
-        auditContainer.appendChild(li);
+  } catch (error) {
+
+ 
+
+    showAuthMessage(error.message, true);
+
+ 
+
+  } finally {
+
+ 
+
+    loginSubmitBtn.disabled = false;
+
+ 
+
+  }
+
+ 
+
+});
+
+ 
+
+ 
+
+ 
+
+// Navigation
+
+ 
+
+function showView(view) {
+
+ 
+
+  $("scanView").style.display = view === "scan" ? "block" : "none";
+
+ 
+
+  $("historyView").style.display = view === "history" ? "block" : "none";
+
+ 
+
+  $("compareView").style.display = view === "compare" ? "block" : "none";
+
+ 
+
+ 
+
+ 
+
+  $("navScan").classList.toggle("active", view === "scan");
+
+ 
+
+  $("navHistory").classList.toggle("active", view === "history");
+
+ 
+
+  $("navCompare").classList.toggle("active", view === "compare");
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+$("navScan").addEventListener("click", () => showView("scan"));
+
+ 
+
+$("navHistory").addEventListener("click", () => {
+
+ 
+
+  showView("history");
+
+ 
+
+  loadHistory();
+
+ 
+
+});
+
+ 
+
+$("navCompare").addEventListener("click", () => showView("compare"));
+
+ 
+
+ 
+
+ 
+
+// Logout button is not currently present in the supplied HTML.
+
+ 
+
+// Add one later if you want a visible logout control.
+
+ 
+
+async function logout() {
+
+ 
+
+  try {
+
+ 
+
+    await apiRequest("/logout", { method: "POST" });
+
+ 
+
+  } catch (_) {
+
+ 
+
+    // Clear local session even if the server logout endpoint is unavailable.
+
+ 
+
+  }
+
+ 
+
+  sessionStorage.removeItem(TOKEN_KEY);
+
+ 
+
+  showLogin();
+
+ 
+
+}
+const logoutBtn = $("logoutBtn");
+
+if (logoutBtn) {
+    logoutBtn.addEventListener("click", logout);
+}
+ 
+
+ 
+
+ 
+
+// Resume file selection and drag/drop
+
+ 
+
+const dropZone = $("dropZone");
+
+ 
+
+const resumeFile = $("resumeFile");
+
+ 
+
+ 
+
+ 
+
+function updateFileLabel() {
+
+ 
+
+  const file = resumeFile.files && resumeFile.files[0];
+
+ 
+
+  const prompt = dropZone.querySelector(".drop-zone__prompt");
+
+ 
+
+  if (prompt) {
+
+ 
+
+    prompt.textContent = file
+
+ 
+
+      ? `Selected: ${file.name}`
+
+ 
+
+      : "Drag & drop resume file or click to browse";
+
+ 
+
+  }
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+resumeFile.addEventListener("change", updateFileLabel);
+
+ 
+
+ 
+
+ 
+
+["dragenter", "dragover"].forEach((eventName) => {
+
+ 
+
+  dropZone.addEventListener(eventName, (event) => {
+
+ 
+
+    event.preventDefault();
+
+ 
+
+    dropZone.classList.add("drop-zone--over");
+
+ 
+
+  });
+
+ 
+
+});
+
+ 
+
+ 
+
+ 
+
+["dragleave", "drop"].forEach((eventName) => {
+
+ 
+
+  dropZone.addEventListener(eventName, (event) => {
+
+ 
+
+    event.preventDefault();
+
+ 
+
+    dropZone.classList.remove("drop-zone--over");
+
+ 
+
+  });
+
+ 
+
+});
+
+ 
+
+ 
+
+ 
+
+dropZone.addEventListener("drop", (event) => {
+
+ 
+
+  const files = event.dataTransfer?.files;
+
+ 
+
+  if (!files || !files.length) return;
+
+ 
+
+ 
+
+ 
+
+  const file = files[0];
+
+ 
+
+  const allowed = /\.(pdf|docx)$/i.test(file.name);
+
+ 
+
+  if (!allowed) {
+
+ 
+
+    setResultMessage("Please select a PDF or DOCX file.", true);
+
+ 
+
+    return;
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  const transfer = new DataTransfer();
+
+ 
+
+  transfer.items.add(file);
+
+ 
+
+  resumeFile.files = transfer.files;
+
+ 
+
+  updateFileLabel();
+
+ 
+
+});
+
+ 
+
+ 
+
+ 
+
+function setResultMessage(message, isError = false) {
+
+ 
+
+  $("resultMessage").textContent = message || "";
+
+ 
+
+  $("resultMessage").style.color = isError ? "#ef4444" : "";
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+// Scan
+
+ 
+
+$("scanBtn").addEventListener("click", async () => {
+
+ 
+
+  const file = resumeFile.files && resumeFile.files[0];
+
+ 
+
+  const jobDescription = $("jobDescription").value.trim();
+
+ 
+
+ 
+
+ 
+
+  if (!file) {
+
+ 
+
+    setResultMessage("Please choose a PDF or DOCX resume.", true);
+
+ 
+
+    return;
+
+ 
+
+  }
+
+ 
+
+  if (!jobDescription) {
+
+ 
+
+    setResultMessage("Please enter the target job description.", true);
+
+ 
+
+    return;
+
+ 
+
+  }
+
+ 
+
+  if (!/\.(pdf|docx)$/i.test(file.name)) {
+
+ 
+
+    setResultMessage("Only PDF and DOCX files are supported.", true);
+
+ 
+
+    return;
+
+ 
+
+  }
+
+ 
+
+  if (file.size > 8 * 1024 * 1024) {
+
+ 
+
+    setResultMessage("The resume must be 8 MB or smaller.", true);
+
+ 
+
+    return;
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  const formData = new FormData();
+
+ 
+
+  formData.append("resume", file);
+
+ 
+
+  formData.append("job_description", jobDescription);
+
+ 
+
+ 
+
+ 
+
+  const button = $("scanBtn");
+
+ 
+
+  button.disabled = true;
+
+ 
+
+  button.textContent = "Analyzing...";
+
+ 
+
+  setResultMessage("Reading your resume and comparing it with the job description...");
+
+ 
+
+ 
+
+ 
+
+  try {
+
+ 
+
+    const result = await apiRequest("/scan", {
+
+ 
+
+      method: "POST",
+
+ 
+
+      body: formData
+
+ 
+
     });
 
-    // 3. AI Suggestions List Builder
-    const aiContainer = document.getElementById("aiSuggestionsContainer");
-    aiContainer.innerHTML = "";
-    if (data.ai_suggestions.length === 0) {
-        aiContainer.innerHTML = "<p class='suggestion-placeholder'>No refinement recommendations generated.</p>";
-    } else {
-        data.ai_suggestions.forEach(bullet => {
-            const div = document.createElement("div");
-            div.className = "ai-bullet";
-            div.innerText = bullet;
-            aiContainer.appendChild(div);
-        });
-    }
+ 
+
+    renderResults(result);
+
+ 
+
+    setResultMessage("Analysis completed successfully.");
+
+ 
+
+    await loadHistory();
+
+ 
+
+  } catch (error) {
+
+ 
+
+    setResultMessage(error.message, true);
+
+ 
+
+  } finally {
+
+ 
+
+    button.disabled = false;
+
+ 
+
+    button.textContent = "Analyze Alignment Metrics";
+
+ 
+
+  }
+
+ 
+
+});
+
+ 
+
+ 
+
+ 
+
+function renderResults(result) {
+
+ 
+
+  const score = Number(
+
+ 
+
+    result.match_percentage ??
+
+ 
+
+    result.match_score ??
+
+ 
+
+    result.score ??
+
+ 
+
+    0
+
+ 
+
+  );
+
+ 
+
+ 
+
+ 
+
+  // Display current score
+
+ 
+
+  const scoreDisplay = document.querySelector(".score-display");
+
+ 
+
+  if (scoreDisplay) {
+
+ 
+
+    scoreDisplay.textContent = `${score.toFixed(1)}%`;
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  // Update circular progress
+
+ 
+
+  const ring = document.querySelector(".radial-progress-wrapper");
+
+ 
+
+  if (ring) {
+
+ 
+
+    const safeScore = Math.max(0, Math.min(100, score));
+
+ 
+
+    ring.style.background =
+
+ 
+
+      `conic-gradient(#a855f7 ${safeScore}%, #0f172a ${safeScore}%)`;
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  // Display result message
+
+ 
+
+  $("resultMessage").textContent =
+
+ 
+
+    result.message || "Resume analysis completed.";
+
+ 
+
+ 
+
+ 
+
+  // Save the first scan as the initial baseline for this signed-in user
+
+ 
+
+  const email = ($("profileEmail")?.textContent || "default-user")
+
+ 
+
+    .trim()
+
+ 
+
+    .toLowerCase();
+
+ 
+
+  const baselineKey = `resumeScannerInitialBaseline:${email}`;
+
+ 
+
+ 
+
+ 
+
+  let baselineScore = localStorage.getItem(baselineKey);
+
+ 
+
+  if (baselineScore === null) {
+
+ 
+
+    baselineScore = String(score);
+
+ 
+
+    localStorage.setItem(baselineKey, baselineScore);
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  // Display initial baseline and latest score
+
+ 
+
+  const oldScore = document.querySelector(".score-old");
+
+ 
+
+  const newScore = document.querySelector(".score-new");
+
+ 
+
+ 
+
+ 
+
+  if (oldScore) {
+
+ 
+
+    oldScore.textContent = `${Number(baselineScore).toFixed(1)}%`;
+
+ 
+
+  }
+
+ 
+
+  if (newScore) {
+
+ 
+
+    newScore.textContent = `${score.toFixed(1)}%`;
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  // Missing keywords
+
+ 
+
+  const missingContainer = $("missingKeywordsContainer");
+
+ 
+
+  missingContainer.replaceChildren();
+
+ 
+
+ 
+
+ 
+
+  const missing = result.missing_keywords || [];
+
+ 
+
+  if (!missing.length) {
+
+ 
+
+    missingContainer.textContent = "No missing keywords were identified.";
+
+ 
+
+  } else {
+
+ 
+
+    missing.forEach((word) => {
+
+ 
+
+      const tag = document.createElement("span");
+
+ 
+
+      tag.className = "keyword-tag";
+
+ 
+
+      tag.textContent = word;
+
+ 
+
+      missingContainer.appendChild(tag);
+
+ 
+
+    });
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  // Structural audit
+
+ 
+
+  const auditList = $("auditListContainer");
+
+ 
+
+  auditList.replaceChildren();
+
+ 
+
+ 
+
+ 
+
+  const audit = result.structural_audit || result.audit || {};
+
+ 
+
+  const auditLabels = {
+
+ 
+
+    word_count_status: "Word count",
+
+ 
+
+    has_experience: "Experience section",
+
+ 
+
+    has_education: "Education section",
+
+ 
+
+    has_skills: "Skills section"
+
+ 
+
+  };
+
+ 
+
+ 
+
+ 
+
+  Object.entries(auditLabels).forEach(([key, label]) => {
+
+ 
+
+    const item = document.createElement("li");
+
+ 
+
+    item.className = "audit-item";
+
+ 
+
+ 
+
+ 
+
+    const value = audit[key] ?? "Not checked";
+
+ 
+
+    const name = document.createElement("span");
+
+ 
+
+    const status = document.createElement("span");
+
+ 
+
+ 
+
+ 
+
+    name.textContent = label;
+
+ 
+
+    status.textContent =
+
+ 
+
+      typeof value === "boolean"
+
+ 
+
+        ? (value ? "Present" : "Missing")
+
+ 
+
+        : String(value);
+
+ 
+
+ 
+
+ 
+
+    status.className =
+
+ 
+
+      value === true || value === "Pass" || value === "Good"
+
+ 
+
+        ? "status-pass"
+
+ 
+
+        : "status-fail";
+
+ 
+
+ 
+
+ 
+
+    item.append(name, status);
+
+ 
+
+    auditList.appendChild(item);
+
+ 
+
+  });
+
+ 
+
+ 
+
+ 
+
+  // AI suggestions
+
+ 
+
+  const suggestionsContainer = $("aiSuggestionsContainer");
+
+ 
+
+  suggestionsContainer.replaceChildren();
+
+ 
+
+ 
+
+ 
+
+  const suggestions = result.ai_suggestions || result.suggestions || [];
+
+ 
+
+  if (!suggestions.length) {
+
+ 
+
+    suggestionsContainer.textContent =
+
+ 
+
+      "No AI suggestions were returned for this scan.";
+
+ 
+
+  } else {
+
+ 
+
+    suggestions.forEach((suggestion) => {
+
+ 
+
+      const item = document.createElement("div");
+
+ 
+
+      item.className = "ai-bullet";
+
+ 
+
+      item.textContent = suggestion;
+
+ 
+
+      suggestionsContainer.appendChild(item);
+
+ 
+
+    });
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  // Show deep analysis panel
+
+ 
+
+  $("deepAnalysisPanel").style.display = "grid";
+
+ 
+
 }
 
-// === REGISTRY INDEX MANAGEMENT LAYERS ===
-async function loadScanHistory() {
-    const tbody = document.getElementById("historyTableBody");
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Querying registry rows...</td></tr>`;
+ 
 
-    try {
-        // 🛠️ FIX: Pass user profile verification header to retrieve isolated records
-        const userEmail = localStorage.getItem("userEmail");
-        const res = await fetch(`${API_BASE}/history`, {
-            headers: { "X-User-Email": userEmail }
-        });
-        const data = await res.json();
+ 
 
-        tbody.innerHTML = "";
-        if (data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No records linked to this session card profile yet.</td></tr>`;
-            return;
-        }
+ 
 
-        data.forEach(row => {
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td>${row.date}</td>
-                <td><strong>${row.job_title}</strong></td>
-                <td style="font-weight:bold; color:${row.match_score >= 70 ? 'var(--accent-green)' : row.match_score >= 40 ? 'var(--accent-amber)' : 'var(--accent-red)'}">${row.match_score}%</td>
-                <td style="color:var(--text-muted); font-size:0.85rem;">${row.file_name}</td>
-                <td>
-                    <button class="table-action-btn" onclick="purgeRegistryRow(${row.id})">Delete/button>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-    } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--accent-red);">Failed loading account history indices.</td></tr>`;
+// History
+
+ 
+
+async function loadHistory() {
+
+ 
+
+  const body = $("historyTableBody");
+
+ 
+
+  body.replaceChildren();
+
+ 
+
+ 
+
+ 
+
+  try {
+
+ 
+
+    const response = await apiRequest("/history");
+
+ 
+
+    const records = Array.isArray(response)
+
+ 
+
+      ? response
+
+ 
+
+      : (response.history || response.scans || []);
+
+ 
+
+ 
+
+ 
+
+    if (!records.length) {
+
+ 
+
+      const row = document.createElement("tr");
+
+ 
+
+      const cell = document.createElement("td");
+
+ 
+
+      cell.colSpan = 5;
+
+ 
+
+      cell.textContent = "No scan history available yet.";
+
+ 
+
+      row.appendChild(cell);
+
+ 
+
+      body.appendChild(row);
+
+ 
+
+      return;
+
+ 
+
     }
+
+ 
+
+ 
+
+ 
+
+    records.forEach((record) => {
+
+ 
+
+      const row = document.createElement("tr");
+
+ 
+
+      const date = record.date || record.created_at || record.timestamp || "";
+
+ 
+
+      const title = record.job_title || record.target_role || "Resume Match";
+
+ 
+
+      const score = Number(
+
+ 
+
+        record.match_score ?? record.match_percentage ?? record.score ?? 0
+
+ 
+
+      );
+
+ 
+
+      const fileName = record.file_name || record.filename || "Resume";
+
+ 
+
+ 
+
+ 
+
+      [date, title, `${score.toFixed(1)}%`, fileName].forEach((value) => {
+
+ 
+
+        const cell = document.createElement("td");
+
+ 
+
+        cell.textContent = value;
+
+ 
+
+        row.appendChild(cell);
+
+ 
+
+      });
+
+ 
+
+ 
+
+ 
+
+      const actions = document.createElement("td");
+
+ 
+
+ 
+
+ 
+
+      const viewButton = document.createElement("button");
+
+ 
+
+      viewButton.type = "button";
+
+ 
+
+      viewButton.className = "table-action-btn";
+
+ 
+
+      viewButton.textContent = "View";
+
+ 
+
+      viewButton.addEventListener("click", () => viewHistory(record.id));
+
+ 
+
+ 
+
+ 
+
+      const deleteButton = document.createElement("button");
+
+ 
+
+      deleteButton.type = "button";
+
+ 
+
+      deleteButton.className = "table-action-btn";
+
+ 
+
+      deleteButton.textContent = "Delete";
+
+ 
+
+      deleteButton.style.marginLeft = "0.5rem";
+
+ 
+
+      deleteButton.addEventListener("click", () => deleteHistory(record.id));
+
+ 
+
+ 
+
+ 
+
+      actions.append(viewButton, deleteButton);
+
+ 
+
+      row.appendChild(actions);
+
+ 
+
+      body.appendChild(row);
+
+ 
+
+    });
+
+ 
+
+  } catch (error) {
+
+ 
+
+    const row = document.createElement("tr");
+
+ 
+
+    const cell = document.createElement("td");
+
+ 
+
+    cell.colSpan = 5;
+
+ 
+
+    cell.textContent = `Could not load history: ${error.message}`;
+
+ 
+
+    row.appendChild(cell);
+
+ 
+
+    body.appendChild(row);
+
+ 
+
+  }
+
+ 
+
 }
 
-async function purgeRegistryRow(scanId) {
-    if (!confirm("Are you sure you want to permanently delete this scan record from your personal history?")) return;
-    
-    try {
-        // 🛠️ FIX: Include active tracking email header to handle multi-tenant constraints smoothly
-        const userEmail = localStorage.getItem("userEmail");
-        const response = await fetch(`${API_BASE}/history/${scanId}`, {
-            method: "DELETE",
-            headers: { "X-User-Email": userEmail }
-        });
-        if (response.ok) {
-            loadScanHistory();
-        } else {
-            alert("Unable to remove index row entry.");
-        }
-    } catch (err) {
-        alert("Network fault during relational purge cycle.");
-    }
+ 
+
+ 
+
+ 
+
+async function viewHistory(scanId) {
+
+ 
+
+  if (scanId === undefined || scanId === null) {
+
+ 
+
+    setResultMessage("This history record has no ID.", true);
+
+ 
+
+    return;
+
+ 
+
+  }
+
+ 
+
+  try {
+
+ 
+
+    const result = await apiRequest(`/history/${encodeURIComponent(scanId)}`);
+
+ 
+
+    renderResults(result.scan || result);
+
+ 
+
+    showView("scan");
+
+ 
+
+  } catch (error) {
+
+ 
+
+    setResultMessage(error.message, true);
+
+ 
+
+  }
+
+ 
+
 }
 
+ 
+
+ 
+
+ 
+
+async function deleteHistory(scanId) {
+
+ 
+
+  if (scanId === undefined || scanId === null) return;
+
+ 
+
+  if (!window.confirm("Delete this scan from your history?")) return;
+
+ 
+
+ 
+
+ 
+
+  try {
+
+ 
+
+    await apiRequest(`/history/${encodeURIComponent(scanId)}`, {
+
+ 
+
+      method: "DELETE"
+
+ 
+
+    });
+
+ 
+
+    await loadHistory();
+
+ 
+
+  } catch (error) {
+
+ 
+
+    window.alert(error.message);
+
+ 
+
+  }
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+// Restore an existing login session when the page opens.
+
+ 
+
+async function restoreSession() {
+
+ 
+
+  if (!getToken()) {
+
+ 
+
+    showLogin();
+
+ 
+
+    return;
+
+ 
+
+  }
+
+ 
+
+ 
+
+ 
+
+  try {
+
+ 
+
+    const profile = await apiRequest("/me");
+
+ 
+
+    showApp(profile.email);
+
+ 
+
+  } catch (_) {
+
+ 
+
+    sessionStorage.removeItem(TOKEN_KEY);
+
+ 
+
+    showLogin();
+
+ 
+
+  }
+
+ 
+
+}
+
+ 
+
+ 
+
+ 
+
+restoreSession();
