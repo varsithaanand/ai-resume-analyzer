@@ -17,10 +17,5 @@ A lightweight, voice-controlled Python desktop assistant designed to automate da
 - **PyAudio:** Provides PortAudio bindings for microphone input.
 - **Webbrowser & OS Modules:** Built-in Python libraries for interacting with the operating system and web pages.
 
-## Installation Steps
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/YOUR_USERNAME/desktop_assistant.git](https://github.com/YOUR_USERNAME/desktop_assistant.git)
-   cd desktop_assistant
 
    
