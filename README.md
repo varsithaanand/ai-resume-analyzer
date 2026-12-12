@@ -1,43 +1,175 @@
-# AI-Powered Resume Scanner & ATS Optimization Pipeline
+# AI-Powered Resume Scanner
 
-A full-stack web application that evaluates resumes against job descriptions using Natural Language Processing (TF-IDF & Cosine Similarity) and Google Gemini AI. Designed as an interactive resume optimization coach, it calculates alignment scores, highlights missing technical keywords, audits resume structure, and tracks progress across multiple iterations.
+An AI-powered web application that analyzes resumes against job descriptions and provides useful insights to help candidates improve their resumes.
 
----
+## Live Demo
 
-## Features
+https://ai-resume-analyzer-1-p4f8.onrender.com
 
-- **Multi-Format Resume Parsing:** Extracts and cleans text from both `.pdf` (`pdfplumber`) and `.docx` (`python-docx`) files.
-- **Mathematical Match Scoring:** Computes an exact alignment percentage (`0%–100%`) between a candidate's resume and a target job description using `scikit-learn` TF-IDF vectorization and Cosine Similarity.
-- **Skill Gap & Keyword Detection:** Identifies high-priority technical keywords present in the job description that are missing from the resume.
-- **Structural & Formatting Audit:** Checks optimal word count (`300–1,000` words) and verifies core resume sections (Experience, Education, Skills).
-- **AI-Powered Bullet Recommendations:** Integrates with Google's Gemini API (`gemini-2.5-flash`) to generate three concise, actionable recommendations tailored to the missing keywords and role.
-- **Before/After Progress Tracking:** Locks in an initial baseline scan score and compares subsequent revisions to measure improvement visually.
-- **Multi-User Isolation & Scan History:** Supports user registration and login, isolating each user's scan history and metrics in SQLite via `X-User-Email` session headers.
+## Project Overview
 
----
+The AI Resume Scanner is a full-stack web application designed to help job seekers understand how well their resumes match a particular job description.
 
-## Tech Stack
+Users can upload their resumes in PDF or DOCX format and enter a job description. The application analyzes the resume, identifies matching and missing keywords, calculates a similarity score, and generates contextual AI-powered recommendations.
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend** | HTML5, CSS3, Vanilla JavaScript (ES6+) |
-| **Backend** | Python, Flask, Flask-CORS |
-| **NLP & AI** | `scikit-learn`, `google-generativeai`, `pdfplumber`, `python-docx` |
-| **Database** | SQLite, SQLAlchemy ORM |
+## Key Features
 
----
+- User Registration and Login
+- Resume Upload (PDF and DOCX)
+- Job Description Analysis
+- Resume and Job Description Matching
+- ATS-style Similarity Score
+- Matched Keyword Identification
+- Missing Keyword Identification
+- AI-Powered Resume Improvement Suggestions
+- Contextual Recommendations Based on Job Descriptions
+- Resume Analysis History
+- Secure User Authentication
+
+## Technologies Used
+
+### Frontend
+- HTML5
+- CSS3
+- JavaScript
+
+### Backend
+- Python
+- Flask
+- Flask-CORS
+- Gunicorn
+
+### Database
+- SQLite
+
+### AI and NLP
+- Google Gemini API
+- Scikit-learn
+- TF-IDF
+- Natural Language Processing
+
+### Deployment and Tools
+- Git
+- GitHub
+- Render
+- Visual Studio Code
+
+## How It Works
+
+1. Create an account or log in.
+2. Upload your resume in PDF or DOCX format.
+3. Paste the target job description.
+4. Click the Analyze Resume button.
+5. The application extracts and processes the resume text.
+6. It compares the resume with the job description.
+7. The system displays the similarity score, matched keywords, and missing keywords.
+8. AI generates recommendations to improve the resume.
+9. Previous analysis results can be viewed through the history section.
 
 ## Project Structure
 
 ```text
-AI-powered-Resume-Scanner/
-├── .gitignore
-├── README.md
+ai_resume_scanner_complete/
+│
 ├── backend/
-│   ├── app.py              # Flask REST API, NLP pipeline, and Gemini integration
-│   ├── models.py           # SQLAlchemy models (UserAccount & ScanHistory)
-│   └── requirements.txt    # Python dependencies
-└── frontend/
-    ├── index.html          # Main dashboard and authentication UI
-    ├── style.css           # Styling, layout, and progress dials
-    └── script.js           # Client-side API calls, file uploads, and state handling
+│   ├── app.py
+│   ├── models.py
+│   ├── requirements.txt
+│   ├── .env.example
+│   └── README.md
+│
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   ├── script.js
+│   └── README.md
+│
+├── .gitignore
+└── README.md
+```
+
+## Installation and Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/varsithaanand/ai-resume-analyzer.git
+```
+
+### 2. Navigate to the Backend Folder
+
+```bash
+cd ai_resume_scanner_complete/backend
+```
+
+Use the actual folder name created after cloning if it differs.
+
+### 3. Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+Activate it on Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+### 4. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Configure Environment Variables
+
+Create a `.env` file using `.env.example` as a reference.
+
+Configure:
+
+- SECRET_KEY
+- FRONTEND_ORIGIN
+- GEMINI_API_KEY (optional for live Gemini suggestions)
+
+Never upload your `.env` file or expose API keys publicly.
+
+### 6. Run the Backend
+
+```bash
+python app.py
+```
+
+### 7. Run the Frontend
+
+Open the frontend folder using Visual Studio Code and run `index.html` using Live Server.
+
+## Deployment
+
+The project is deployed using Render.
+
+- Backend: Render Web Service
+- Frontend: Render Static Site
+
+Live Website:
+
+https://ai-resume-analyzer-1-p4f8.onrender.com
+
+## Future Enhancements
+
+- Support for additional resume formats.
+- More advanced resume evaluation.
+- Improved skill extraction.
+- Resume template recommendations.
+- Downloadable analysis reports.
+- Integration with additional AI services.
+
+## Disclaimer
+
+The similarity percentage is an approximate text similarity score and should not be considered an official ATS score or a prediction of recruitment success.
+
+## Author
+
+Developed as a full-stack AI-based project.
+
+GitHub: https://github.com/varsithaanand
