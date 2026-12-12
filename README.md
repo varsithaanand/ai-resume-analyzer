@@ -1,26 +1,43 @@
-# Desktop Assistant
+# AI-Powered Resume Scanner & ATS Optimization Pipeline
 
-## Project Description
-A lightweight, voice-controlled Python desktop assistant designed to automate daily tasks and streamline computer interactions. It allows users to check the time and date, launch local applications, and perform automated web searches using simple speech commands.
+A full-stack web application that evaluates resumes against job descriptions using Natural Language Processing (TF-IDF & Cosine Similarity) and Google Gemini AI. Designed as an interactive resume optimization coach, it calculates alignment scores, highlights missing technical keywords, audits resume structure, and tracks progress across multiple iterations.
+
+---
 
 ## Features
-- **Voice Recognition:** Listens to user audio commands in real time.
-- **Time & Date Announcement:** Speaks the current local time and date upon request.
-- **Application Launcher:** Dynamically opens local desktop applications and files defined in the configuration settings.
-- **Web Search Integration:** Automatically executes Google searches via the default web browser based on voice input.
-- **Interactive Feedback:** Provides text-to-speech confirmation for user actions.
 
-## Technologies Used
-- **Python 3.x**
-- **SpeechRecognition:** For capturing and recognizing microphone audio.
-- **pyttsx3:** For offline text-to-speech synthesis.
-- **PyAudio:** Provides PortAudio bindings for microphone input.
-- **Webbrowser & OS Modules:** Built-in Python libraries for interacting with the operating system and web pages.
+- **Multi-Format Resume Parsing:** Extracts and cleans text from both `.pdf` (`pdfplumber`) and `.docx` (`python-docx`) files.
+- **Mathematical Match Scoring:** Computes an exact alignment percentage (`0%–100%`) between a candidate's resume and a target job description using `scikit-learn` TF-IDF vectorization and Cosine Similarity.
+- **Skill Gap & Keyword Detection:** Identifies high-priority technical keywords present in the job description that are missing from the resume.
+- **Structural & Formatting Audit:** Checks optimal word count (`300–1,000` words) and verifies core resume sections (Experience, Education, Skills).
+- **AI-Powered Bullet Recommendations:** Integrates with Google's Gemini API (`gemini-2.5-flash`) to generate three concise, actionable recommendations tailored to the missing keywords and role.
+- **Before/After Progress Tracking:** Locks in an initial baseline scan score and compares subsequent revisions to measure improvement visually.
+- **Multi-User Isolation & Scan History:** Supports user registration and login, isolating each user's scan history and metrics in SQLite via `X-User-Email` session headers.
 
-## Installation Steps
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/YOUR_USERNAME/desktop_assistant.git](https://github.com/YOUR_USERNAME/desktop_assistant.git)
-   cd desktop_assistant
+---
 
-   
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | HTML5, CSS3, Vanilla JavaScript (ES6+) |
+| **Backend** | Python, Flask, Flask-CORS |
+| **NLP & AI** | `scikit-learn`, `google-generativeai`, `pdfplumber`, `python-docx` |
+| **Database** | SQLite, SQLAlchemy ORM |
+
+---
+
+## Project Structure
+
+```text
+AI-powered-Resume-Scanner/
+├── .gitignore
+├── README.md
+├── backend/
+│   ├── app.py              # Flask REST API, NLP pipeline, and Gemini integration
+│   ├── models.py           # SQLAlchemy models (UserAccount & ScanHistory)
+│   └── requirements.txt    # Python dependencies
+└── frontend/
+    ├── index.html          # Main dashboard and authentication UI
+    ├── style.css           # Styling, layout, and progress dials
+    └── script.js           # Client-side API calls, file uploads, and state handling
