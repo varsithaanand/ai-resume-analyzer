@@ -67,7 +67,7 @@ def generate_live_gemini_suggestions(resume, job_desc, gaps):
     if not GEMINI_API_KEY or GEMINI_API_KEY == "YOUR_FALLBACK_KEY_IF_NOT_SET":
         return [f"Add standard architectures containing '{m}' to balance missing gaps." for m in gaps[:3]]
     try:
-        model = genai.GenerativeModel('gemini-pro')
+        model = genai.GenerativeModel('gemini-2.5-flash')
         prompt = f"""
         You are an expert ATS optimization engine. Review this Candidate Resume against the Job Description.
         Identify how the candidate can integrate these specific missing skill keywords: {', '.join(gaps[:4])}.
